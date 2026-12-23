@@ -62,12 +62,59 @@ local function tag(lnum)
   end
 end
 
+-- Only paired tags spanning multiple lines contribute to folding.
+local html = {}
+local function htmlFold(lnum)
+  local buf = vim.api.nvim_get_current_buf()
+  if html.buf == buf and html.tick == vim.b.changedtick then
+    return html[lnum]
+  end
+  html = { buf = buf, tick = vim.b.changedtick }
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  for i, line in ipairs(lines) do
+    lines[i] = line:gsub('%b""', ""):gsub("%b''", "")
+  end
+  local function keepLines(comment)
+    return (comment:gsub("[^\n]", ""))
+  end
+  local text = table.concat(lines, "\n"):gsub("<!%-%-.-%-%->", keepLines):gsub("{{%-%-.-%-%-}}", keepLines)
+  local starts = {}
+  local row, pos = 1, 1
+  while true do
+    local offset, _, slash, name, attrs = text:find("<(/?)([%a_][%w_:.-]*)([^<>]*)>", pos)
+    if not offset then
+      break
+    end
+    local _, count = text:sub(pos, offset - 1):gsub("\n", "")
+    row, pos = row + count, offset + 1
+    name = name:lower()
+    local stack = starts[name] or {}
+    if slash == "/" then
+      local first = table.remove(stack)
+      if first and first < row then
+        html[first] = (html[first] or 0) + 1
+        html[row] = (html[row] or 0) - 1
+      end
+    elseif not attrs:match("/%s*$") then
+      table.insert(stack, row)
+      starts[name] = stack
+    end
+  end
+  return html[lnum]
+end
+
 function M.fold()
   local current = tag(vim.v.lnum)
   if current == "open" then
     return "a1"
   elseif current == "close" then
     return "s1"
+  end
+  local delta = htmlFold(vim.v.lnum) or 0
+  if delta > 0 then
+    return "a" .. delta
+  elseif delta < 0 then
+    return "s" .. -delta
   end
   return "="
 end

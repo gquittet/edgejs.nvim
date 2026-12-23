@@ -26,9 +26,10 @@ vim.cmd("silent normal! gg=G")
 for i, indent in ipairs({ 0, 2, 4, 6, 8, 6, 4, 2, 4, 2, 4, 2, 0 }) do
   eq(indent, vim.fn.indent(i), "indent line " .. i)
 end
-eq(2, vim.fn.foldlevel(5), "nested fold")
-eq(1, vim.fn.foldlevel(7), "outer fold")
-eq(0, vim.fn.foldlevel(13), "after fold")
+eq(4, vim.fn.foldlevel(5), "each inside p, if and div")
+eq(3, vim.fn.foldlevel(7), "closing p inside if and div")
+eq(2, vim.fn.foldlevel(8), "elseif after p")
+eq(1, vim.fn.foldlevel(13), "closing div")
 replace({ "<div>", "  @each (item in items)", "    {{ item }}", "  @end", "</div>" })
 vim.api.nvim_win_set_cursor(0, { 2, 0 })
 vim.cmd("normal! zR")
@@ -37,6 +38,36 @@ eq(2, vim.fn.foldclosed(3), "close spaced each directive")
 eq(4, vim.fn.foldclosedend(3), "each fold includes its closing directive")
 vim.cmd("normal! za")
 eq(-1, vim.fn.foldclosed(3), "reopen each fold")
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+vim.cmd("normal! za")
+eq(1, vim.fn.foldclosed(3), "close div around each")
+eq(5, vim.fn.foldclosedend(3), "div fold includes its closing tag")
+vim.cmd("normal! za")
+eq(-1, vim.fn.foldclosed(3), "reopen div fold")
+
+replace({
+  '<section title="{{ a > b }}">',
+  "  <input disabled>",
+  "  <section />",
+  "  <span>inline</span>",
+  "  {{--",
+  "  <section>",
+  "  --}}",
+  "  <!--",
+  "  <section>",
+  "  -->",
+  "  <my-card",
+  '    title="{{ title }}">',
+  "    text",
+  "  </my-card>",
+  "</section>",
+  "after",
+})
+eq(1, vim.fn.foldlevel(10), "ignore void, self-closing, inline and commented tags")
+eq(2, vim.fn.foldlevel(11), "start fold at first line of multiline tag")
+eq(2, vim.fn.foldlevel(14), "include closing custom element")
+eq(0, vim.fn.foldlevel(16), "after section")
+
 replace({
   "@can('edit', post)",
   "@inputError('title')",
