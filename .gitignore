@@ -1,0 +1,5 @@
+/example.edge
+.nvimlog
+/doc/tags
+.*.sw?
+*~
