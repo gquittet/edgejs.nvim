@@ -94,6 +94,30 @@ single-line opening HTML tag inserts its closing tag. Void elements such as
 img and br are excluded. Press Enter between matching tags to split them.
 Typing {{-- inserts the matching --}}. Existing insert mappings take priority.
 
+Block text objects                                       *edgejs-textobjects*
+
+The commands below require the Edge Tree-sitter parser to select Edge
+blocks. If the parser is missing, run |:EdgeInstall| and restart Neovim.
+
+The textobjects query provides two captures for blocks, components and
+slots. Access them with |vim.treesitter.query.get()| or a text object plugin.
+
+    @block.outer    The whole block, including its opening and closing lines.
+    @block.inner    The contents, including any @elseif and @else branches.
+
+Inline components have no block capture. A block with no body has only an
+outer capture.
+
+With the Edge parser, edgejs.nvim maps ao and io in Visual and operator-
+pending modes in Edge buffers. Existing explicit mappings take priority.
+No additional plugin is required. Both objects select complete lines of
+the innermost Edge block under the cursor. Outside a block, or when using
+io on a block with no body, the operation leaves the text unchanged.
+
+                    Delete    Change    Select    Yank
+    Whole block     dao       cao       vao       yao
+    Contents        dio       cio       vio       yio
+
 ==============================================================================
 3. Finding views and components                                  *edgejs-views*
 

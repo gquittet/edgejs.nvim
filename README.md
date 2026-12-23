@@ -84,6 +84,19 @@ With lazy.nvim, add the build hook to install the parser on plugin installation 
 
 For embedded highlighting, install the HTML and JavaScript parsers and their highlight queries. See `:help edgejs-treesitter`.
 
+### Block text objects
+
+**The commands below require the Edge Tree-sitter parser to select Edge blocks.** Run `:EdgeInstall` and restart Neovim if the parser is missing.
+
+edgejs.nvim maps `ao` and `io` in Edge buffers without any additional plugin. Existing explicit mappings take priority. Both objects select complete lines of the innermost Edge block, component or slot under the cursor.
+
+| Selection | Delete | Change | Select | Yank |
+| --- | --- | --- | --- | --- |
+| Whole block (`@block.outer`) | `dao` | `cao` | `vao` | `yao` |
+| Block contents (`@block.inner`) | `dio` | `cio` | `vio` | `yio` |
+
+Inside an `@if`, `dio` removes all branches, including `@elseif` and `@else`, and keeps the opening `@if` and closing `@end`.
+
 ## Optional diagnostics
 
 To check templates, the plugin starts a small Node.js process per project. It uses the official EdgeJS parser and compiler from the project’s `edge.js` package. Loading this package executes code from `node_modules`, so **diagnostics are off by default**.

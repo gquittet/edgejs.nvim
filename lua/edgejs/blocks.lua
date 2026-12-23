@@ -119,6 +119,42 @@ function M.fold()
   return "="
 end
 
+local function blockRange(inner)
+  vim.treesitter.get_parser(0, "edge"):parse()
+  local node = vim.treesitter.get_node({ ignore_injections = true })
+  while node do
+    local closing = node:field("end")[1]
+    if closing then
+      local last = closing:start()
+      if not inner then
+        return node:start() + 1, last + 1
+      end
+      for child, field in node:iter_children() do
+        if field == "body" or child:type() == "branch" then
+          return child:start() + 1, last
+        end
+      end
+      return
+    end
+    node = node:parent()
+  end
+end
+
+function M.select(inner)
+  local first, last = blockRange(inner)
+  if vim.fn.mode() ~= "n" then
+    vim.cmd.normal({ vim.keycode("<Esc>"), bang = true })
+  end
+  if not first or first > last then
+    return
+  end
+  -- Closed folds would expand a linewise selection beyond its boundaries.
+  vim.api.nvim_win_set_cursor(0, { first, 0 })
+  vim.cmd("normal! zvV")
+  vim.api.nvim_win_set_cursor(0, { last, 0 })
+  vim.cmd("normal! zv")
+end
+
 function M.indent()
   local current = tag(vim.v.lnum)
   if current == "close" or current == "branch" then

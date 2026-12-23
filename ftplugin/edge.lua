@@ -27,6 +27,20 @@ if not vim.b.ts_highlight and pcall(vim.treesitter.start, 0, "edge") then
   vim.b.undo_ftplugin = vim.b.undo_ftplugin .. " | execute 'lua vim.treesitter.stop()'"
 end
 
+if vim.b.ts_highlight then
+  for _, mode in ipairs({ "o", "x" }) do
+    for key, desc in pairs({ ao = "Around Edge block", io = "Inside Edge block" }) do
+      if vim.fn.maparg(key, mode) == "" then
+        vim.keymap.set(mode, key, function()
+          require("edgejs.blocks").select(key == "io")
+        end, { buffer = true, desc = desc })
+        vim.b.undo_ftplugin = vim.b.undo_ftplugin
+          .. (" | silent! call nvim_buf_del_keymap(0, '%s', '%s')"):format(mode, key)
+      end
+    end
+  end
+end
+
 local function insert(key, action)
   if vim.fn.maparg(key, "i") ~= "" then
     return
