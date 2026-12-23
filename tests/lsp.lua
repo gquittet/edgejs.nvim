@@ -6,7 +6,7 @@ local getClient, request = h.getClient, h.request
 
 fixture("package.json", { "{}" })
 fixture("adonisrc.ts")
-local plain = fixture("plain/resources/views/page.edge", { "@deb", "é😀 {{ insp", "@dd" })
+local plain = fixture("plain/resources/views/page.edge", { "@deb", "é😀 {{ insp", "@dd", "@!com" })
 fixture("plain/package.json", { [[{"dependencies":{"edge.js":"^6.0.0"}}]] })
 
 vim.cmd.edit(plain)
@@ -27,6 +27,8 @@ eq({ custom, other }, filter({ bufnr = 0 }, suggestions), "hide only the identic
 vim.cmd.edit(fixture("resources/views/home.edge"))
 eq(client.id, getClient().id, "reuse across projects")
 local debugger = request(client, plainBuf, 0, 4)["@debugger"]
+eq("debugger", debugger.filterText, "filter @deb by the text after @")
+eq("component", request(client, plainBuf, 3, 5)["@!component"].filterText, "filter @!com by the text after @!")
 eq("debugger", debugger.textEdit.newText, "LSP directive insertion")
 eq(vim.lsp.protocol.InsertTextFormat.Snippet, debugger.insertTextFormat, "LSP snippet")
 eq({}, request(client, plainBuf, 2, 3), "resolve project by document URI")

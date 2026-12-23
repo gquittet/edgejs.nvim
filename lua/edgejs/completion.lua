@@ -25,9 +25,10 @@ function M.items(buf, row, text, col)
   local finish = col
   local items = {}
 
-  local function add(label, text, snippet)
+  local function add(label, text, snippet, filterText)
     table.insert(items, {
       label = label,
+      filterText = filterText,
       detail = snippet and "Edge" or (label:match("^(.-)::") or "default"),
       deprecated = snippet and legacy[(label:gsub("^@", ""))] or false,
       kind = snippet and vim.lsp.protocol.CompletionItemKind.Snippet or vim.lsp.protocol.CompletionItemKind.File,
@@ -65,7 +66,8 @@ function M.items(buf, row, text, col)
     local prefix = bang .. tag
     for name, body in pairs(snippets.builtin) do
       if tagEnabled(name) and vim.startswith(name, prefix) and (bang == "!" or name:sub(1, 1) ~= "!") then
-        add("@" .. name, body, true)
+        -- The edit starts after @ or @!, so the filter must omit that prefix.
+        add("@" .. name, body, true, name:sub(#bang + 1))
       end
     end
     local suffix = bang == "!" and "($1)$0" or "($1)\n  $0\n@end"
