@@ -7,18 +7,6 @@ function M.refresh()
   index = nil
 end
 
-function M.setup(opts)
-  M.refresh()
-  opts = opts or {}
-  disks = vim.tbl_extend("force", { default = "resources/views" }, opts.disks or {})
-  completionEnabled = (opts.completion or {}).enabled ~= false
-  if not completionEnabled then
-    for _, client in ipairs(vim.lsp.get_clients({ name = "edgejs" })) do
-      client:stop()
-    end
-  end
-end
-
 local adonisFiles = { "adonisrc.ts", "adonisrc.js", ".adonisrc.json" }
 local markers = vim.list_extend(vim.list_extend({}, adonisFiles), { "package.json", ".git" })
 
@@ -29,6 +17,22 @@ end
 
 local function root(buf)
   return projectRoot(buf) or vim.fs.root(buf, "resources") or vim.fn.getcwd()
+end
+
+function M.setup(opts)
+  M.refresh()
+  opts = opts or {}
+  disks = vim.tbl_extend("force", { default = "resources/views" }, opts.disks or {})
+  completionEnabled = (opts.completion or {}).enabled ~= false
+  if not completionEnabled then
+    for _, client in ipairs(vim.lsp.get_clients({ name = "edgejs" })) do
+      client:stop()
+    end
+  end
+  local enabled = (opts.diagnostics or {}).enabled == true
+  if enabled or package.loaded["edgejs.diagnostics"] then
+    require("edgejs.diagnostics").setup(enabled, root)
+  end
 end
 
 local manifest

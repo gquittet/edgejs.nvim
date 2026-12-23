@@ -64,6 +64,18 @@ See [the documentation](doc/edgejs.txt) or run `:help edgejs` for configuration,
 
 Optional LazyVim examples include [a purple Edge icon for lualine](examples/mini-icons.lua), [Emmet support](examples/emmet.lua) and [filtering duplicate `@debugger` suggestions in blink.cmp](examples/blink-edge.lua).
 
+## Optional diagnostics
+
+To check templates, the plugin starts a small Node.js process per project. It uses the official EdgeJS parser and compiler from the project’s `edge.js` package. Loading this package executes code from `node_modules`, so **diagnostics are off by default**.
+
+Only enable this global option if you trust the projects you open. Set `opts = { diagnostics = { enabled = true } }` in lazy.nvim or call:
+
+```lua
+require("edgejs").setup({ diagnostics = { enabled = true } })
+```
+
+The plugin checks templates on open, on save and after 400 ms without edits. See `:help edgejs-diagnostics` for limitations.
+
 ## Contributing
 
 This is the first version of the plugin. I built it for my own needs, so there's probably stuff I missed.
@@ -75,6 +87,8 @@ Found a bug? Missing a feature? [Open an issue](https://github.com/gquittet/edge
 ```sh
 nvim --clean -n --headless -l tests/run.lua
 ```
+
+To include the compiler tests, set `EDGEJS_TEST_MODULE` to the absolute path of a trusted `node_modules/edge.js` directory. CI uses EdgeJS 6.5.1 and Node.js 22.
 
 ## License and credits
 

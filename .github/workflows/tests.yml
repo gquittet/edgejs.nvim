@@ -30,5 +30,14 @@ jobs:
           git clone --depth 1 --branch v11.17.5 https://github.com/folke/lazy.nvim.git \
             "$HOME/.local/share/nvim/lazy/lazy.nvim"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install EdgeJS for diagnostics tests
+        run: npm install --prefix "$RUNNER_TEMP/edgejs" --ignore-scripts --no-audit --no-fund edge.js@6.5.1
+
       - name: Run tests
+        env:
+          EDGEJS_TEST_MODULE: ${{ runner.temp }}/edgejs/node_modules/edge.js
         run: nvim --clean -n --headless -l tests/run.lua

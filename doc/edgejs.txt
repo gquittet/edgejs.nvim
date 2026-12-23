@@ -6,6 +6,7 @@ CONTENTS                                                      *edgejs-contents*
     2. Editing templates .................................. |edgejs-editing|
     3. Finding views and components ....................... |edgejs-views|
     4. Configuration ...................................... |edgejs-setup|
+       Diagnostics ........................................ |edgejs-diagnostics|
     5. Completion and snippets ............................ |edgejs-completion|
     6. Troubleshooting .................................... |edgejs-debug|
 
@@ -102,6 +103,7 @@ Use this table as opts in lazy.nvim, or call setup directly:
 >lua
     require("edgejs").setup({
       completion = { enabled = true },
+      diagnostics = { enabled = false },
       disks = {
         default = "resources/views",
         ui = "shared/views",
@@ -125,6 +127,32 @@ Use a double colon for named views and a dot for named component tags:
 <
 These open shared/views/partials/header.edge and
 shared/views/components/button.edge with the settings above.
+
+Compiler diagnostics                                       *edgejs-diagnostics*
+
+For diagnostics, the plugin starts a small Node.js process per project.
+It uses the official EdgeJS parser and compiler from the project's edge.js
+package. Loading this package executes code from node_modules, so diagnostics
+are off by default.
+
+Set diagnostics.enabled to true to check templates independently of
+completion. Only enable this global option if you trust the projects you open.
+
+Node.js must be on PATH and compatible with the project's edge.js package.
+The plugin resolves edge.js from the project root, including packages in a
+parent workspace. If either dependency is missing, other features still work.
+After installing dependencies, unload the project's Edge buffers and reopen
+a template to start a new process.
+
+The process compiles the current buffer on open, on save and after 400 ms
+without edits. It stops when the last Edge buffer in that project is unloaded,
+diagnostics are disabled or Neovim exits.
+
+The compiler runs without rendering templates or starting the application.
+Only the first compiler error with a source location can be shown. Errors
+without a location are omitted. An empty list does not guarantee a valid
+template. Custom tags and AdonisJS plugins are not registered automatically.
+Use |vim.diagnostic.open_float()| to inspect the compiler message and code.
 
 ==============================================================================
 5. Completion and snippets                                  *edgejs-completion*

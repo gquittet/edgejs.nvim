@@ -21,6 +21,12 @@ local function run(name)
 end
 
 local function test()
+  if vim.env.EDGEJS_TEST_MODULE then
+    run("diagnostics")
+    report("✓ EdgeJS diagnostics")
+  else
+    report("- Diagnostics skipped (EDGEJS_TEST_MODULE not set)")
+  end
   run("filetype")
   report("✓ Filetype detection")
   run("syntax")
@@ -38,10 +44,10 @@ local function test()
   report("✓ View navigation")
   run("lsp")
   report("✓ LSP integration")
-  return lazyTested
+  return lazyTested and vim.env.EDGEJS_TEST_MODULE ~= nil
 end
 
 local ok, result = xpcall(test, debug.traceback)
 vim.fn.delete(tmp, "rf")
 assert(ok, result)
-report(result and "\nAll tests passed." or "\nAll remaining tests passed. Lazy loading was skipped.")
+report(result and "\nAll tests passed." or "\nAll enabled tests passed. See skipped tests above.")
