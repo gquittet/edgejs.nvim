@@ -7,17 +7,22 @@ permissions:
 
 jobs:
   tests:
+    name: Neovim ${{ matrix.neovim }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        neovim: [v0.11.6, v0.12.0, v0.13.0]
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Install Neovim 0.11.6
+      - name: Install Neovim
         working-directory: ${{ runner.temp }}
         run: |
-          curl -fsSL https://github.com/neovim/neovim/releases/download/v0.11.6/nvim-linux-x86_64.tar.gz | tar -xz
+          curl -fsSL https://github.com/neovim/neovim/releases/download/${{ matrix.neovim }}/nvim-linux-x86_64.tar.gz | tar -xz
           echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
 
       - name: Install lazy.nvim for integration tests
