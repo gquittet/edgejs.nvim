@@ -1,0 +1,245 @@
+*edgejs.txt*             Edge templates for Neovim 0.11+              *edgejs*
+
+CONTENTS                                                      *edgejs-contents*
+
+    1. Installation ....................................... |edgejs-install|
+    2. Editing templates .................................. |edgejs-editing|
+    3. Finding views and components ....................... |edgejs-views|
+    4. Configuration ...................................... |edgejs-setup|
+    5. Completion and snippets ............................ |edgejs-completion|
+    6. Troubleshooting .................................... |edgejs-debug|
+
+==============================================================================
+1. Installation                                                *edgejs-install*
+
+Choose one plugin manager. The defaults work without calling setup().
+
+vim.pack (Neovim 0.12+) in init.lua:
+>lua
+    vim.pack.add({ "https://github.com/gquittet/edgejs.nvim" })
+<
+lazy.nvim plugin list entry:
+>lua
+    {
+      "gquittet/edgejs.nvim",
+      ft = { "edge", "javascript", "typescript" },
+    },
+<
+The first Edge, JavaScript or TypeScript buffer loads the plugin. For LazyVim,
+copy examples/lazyvim.lua to lua/plugins/edgejs.lua under your Neovim config.
+
+packer.nvim inside the startup function, then run :PackerSync:
+>lua
+    use "gquittet/edgejs.nvim"
+<
+vim-plug between plug#begin() and plug#end(), then run :PlugInstall:
+>vim
+    Plug 'gquittet/edgejs.nvim'
+<
+Restart Neovim and open a *.edge file. Run :set filetype? to check for edge.
+
+A native package on 'runtimepath' also works with the defaults. No external
+server, Mason package or extra parser is required. If upgrading from the
+two-part setup, remove the old completion provider spec.
+
+==============================================================================
+2. Editing templates                                           *edgejs-editing*
+
+Edge extends the standard HTML and JavaScript syntax files. Use |:Inspect|
+to see the highlight groups at the cursor. Examples:
+>
+    <a href="{{ route('home') }}">{{ title }}</a>
+    {{{ html.safe(content) }}}
+    @{{ clientSideExpression }}
+    {{-- This is an Edge comment. --}}
+    @if(user)
+      @include('partials/profile')
+    @end
+<
+Use |gcc| to toggle an Edge comment, |za| to toggle a fold and gg=G to
+reindent the buffer. Indentation combines HTML rules with Edge conditions,
+loops, components, slots and stacks. Inline tags beginning with @! do not
+open blocks. Use 'shiftwidth' to control indentation.
+
+When the corresponding insert keys are free, typing > at the end of a
+single-line opening HTML tag inserts its closing tag. Void elements such as
+img and br are excluded. Press Enter between matching tags to split them.
+Typing {{-- inserts the matching --}}. Existing insert mappings take priority.
+
+==============================================================================
+3. Finding views and components                                  *edgejs-views*
+
+Press |gf| on an Edge directive or on a quoted view reference in JavaScript
+or TypeScript. Existing gf mappings in controller buffers take precedence.
+Normal file navigation still works outside recognized references.
+
+The following references all open resources/views/partials/header.edge:
+>
+    @include('partials/header')
+    @includeIf(user.can('read'), "partials/header")
+    return view.render('partials.header', { user })
+    return Edge.renderSync('partials/header')
+<
+The receivers view, View, edge and Edge support render and renderSync.
+Only static single- or double-quoted names on one line are supported.
+The plugin does not execute expressions or resolve computed paths.
+
+Under a disk's components directory, component tags use camelCase for each
+segment. A trailing /index is optional in the tag name. For example, both
+forms below open resources/views/components/forms/text-input/index.edge:
+>
+    @!forms.textInput()
+    @component('components/forms/text-input/index')
+    @end
+<
+Use @! for inline components and @ for components with a body. Built-in
+directive names take precedence over shorthand component names.
+
+==============================================================================
+4. Configuration                                                *edgejs-setup*
+
+Use this table as opts in lazy.nvim, or call setup directly:
+>lua
+    require("edgejs").setup({
+      completion = { enabled = true },
+      disks = {
+        default = "resources/views",
+        ui = "shared/views",
+        docs = "@dimer/docs-theme/build/templates",
+      },
+    })
+<
+Completion is enabled by default. Set completion.enabled to false to skip
+the language client while keeping syntax, indentation, folding and gf.
+
+The default disk is resources/views unless explicitly replaced. All paths
+are project-relative. A path beginning with @ is relative to node_modules.
+The nearest ancestor containing adonisrc.ts, adonisrc.js, .adonisrc.json,
+package.json or .git determines the project root. Otherwise the plugin looks
+for an ancestor containing resources and finally uses the working directory.
+
+Use a double colon for named views and a dot for named component tags:
+>
+    @include('ui::partials/header')
+    @!ui.button()
+<
+These open shared/views/partials/header.edge and
+shared/views/components/button.edge with the settings above.
+
+==============================================================================
+5. Completion and snippets                                  *edgejs-completion*
+
+The edgejs client runs inside Neovim and provides only LSP completion.
+Use the standard LSP source of your completion engine. No adapter is needed.
+Other snippet sources are independent and may offer duplicate suggestions.
+
+In plain Neovim, type @deb in Insert mode and press |i_CTRL-X_CTRL-O| to
+open the menu. Select @debugger with |i_CTRL-N| and confirm with |i_CTRL-Y|.
+The plugin does not add a completion mapping or enable automatic popups.
+For a custom shortcut, call |vim.lsp.completion.get()| in Insert mode:
+>lua
+    vim.keymap.set("i", "<C-Space>", vim.lsp.completion.get)
+<
+The source extends edge, javascript and typescript. Type inside the first
+quoted argument of a render call, @include, @layout or @component. For
+@includeIf, type inside the second argument. Accepting a path replaces the
+typed prefix and leaves the quotes in place.
+
+Project detection                                             *edgejs-adonis*
+
+The Edge client enables AdonisJS suggestions when the current buffer's project
+root contains adonisrc.ts, adonisrc.js or .adonisrc.json, or its package.json
+lists @adonisjs/core in dependencies or devDependencies. A nested package
+uses its own markers. A resources/views directory alone is insufficient.
+
+Standalone projects keep Edge directives, helpers and local components.
+This filter applies only to suggestions from the edgejs client.
+Syntax highlighting is independent of project detection.
+AdonisJS suggestions include optional integrations as a group. Install and
+configure the corresponding packages in your application before using them.
+
+In an Edge buffer, try these prefixes:
+
+    @                 Built-in directives and project components
+    @!                Inline components
+    @deb              @debugger without parentheses
+    @du               @dump(value) from AdonisJS Core
+    @dd               @dd(value) from AdonisJS Core
+    if-else           A complete conditional block
+    each-index        A loop with a value and index
+    @vite             A Vite entry point array
+    @inertiaHead      Inertia head directive
+    props.merge       Merge component attributes
+    route             AdonisJS route helper
+    csrfField         CSRF input field
+
+Directive reference                                        *edgejs-directives*
+
+Type @ at the start of an optionally indented line. The menu displays the
+full directive. Accepting @debugger after @deb keeps a single @. Most names
+also work without the leading @ at the beginning of a line.
+
+    Conditions      @if @elseif @else @unless @each
+    State           @let @assign @eval @inject
+    Templates       @include @includeIf @component @!component @slot
+    Debugging       @debugger @newError
+    Stacks          @stack @pushTo @pushOnceTo @pushToTop @pushOnceToTop
+    Icons           @svg
+    Markdown        @markdown @markdownSlot
+    Legacy          @layout @section @!section @super @set
+
+AdonisJS only:
+
+    Debugging       @dump @dd
+    Sessions        @flashMessage @error @errors @inputError
+    Authorization   @can @cannot
+    Assets          @vite @viteReactRefresh @inertia @inertiaHead
+    Legacy          @entryPointScripts @entryPointStyles
+
+Close a block with @end or its named form, such as @endif or @endeach.
+A trailing ~ suppresses the newline. Suggestions include version-specific
+and optional tags. The application must register the corresponding packages.
+
+In Edge expressions, use AdonisJS globals without @. Examples:
+>
+    {{ urlFor('users.show', { id: user.id }) }}
+    {{ config.has('app.appUrl') }}
+    {{ request.url() }}
+<
+Other completions include app, qs, config, routes, routesJSON, signedUrlFor,
+formAttributes and the older route and signedRoute helpers.
+
+The original helper snippets also appear in JavaScript projects with a
+configured view directory. Use your completion engine's snippet keys to move
+between fields.
+
+Emmet is optional. If emmet-language-server is installed, copy the separate
+examples/emmet.lua spec into your LazyVim plugins directory. It adds edge to
+the server filetypes and maps Edge templates to the HTML abbreviation rules.
+
+For a purple Edge icon in lualine, copy examples/mini-icons.lua to your
+LazyVim plugins directory and restart Neovim. This optional example uses
+mini.icons and requires a Nerd Font to display the braces.
+
+==============================================================================
+6. Troubleshooting                                               *edgejs-debug*
+
+Check detection, syntax and indentation in an open template:
+>
+    :setlocal filetype? syntax? indentexpr?
+    :verbose nmap gf
+    :verbose imap <CR>
+<
+The filetype and syntax should both be edge. If the file opens as html,
+check the installation for your plugin manager (see |edgejs-install|).
+For missing suggestions, check the project root and disk paths. Verify that
+the client is attached to the current buffer:
+>lua
+    vim.print(vim.lsp.get_clients({ name = "edgejs", bufnr = 0 }))
+<
+This plugin provides no formatter or semantic JavaScript diagnostics.
+
+For a manual checkout, generate help tags with |:helptags| on its doc
+directory, then run :help edgejs.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
