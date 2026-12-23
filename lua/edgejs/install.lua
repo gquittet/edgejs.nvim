@@ -1,4 +1,4 @@
-local version = "v0.1.0"
+local version = "v0.2.1"
 local releases = "https://github.com/gquittet/tree-sitter-edge/releases/download/"
 local platforms = { Linux = "linux", Darwin = "macos", Windows_NT = "windows" }
 

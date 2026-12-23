@@ -41,7 +41,7 @@ local function test()
       eq(false, ok, "failed download")
       assert(tostring(err):find("download failed", 1, true), err)
       local asset = ("edge-%s-%s.so"):format(platform, cpu)
-      eq("https://github.com/gquittet/tree-sitter-edge/releases/download/v0.1.0/" .. asset, url, asset)
+      eq("https://github.com/gquittet/tree-sitter-edge/releases/download/v0.2.1/" .. asset, url, asset)
     end
   end
 
