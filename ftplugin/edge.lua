@@ -9,6 +9,12 @@ vim.opt_local.foldmethod = "expr"
 vim.keymap.set("n", "gf", require("edgejs").jump, { buffer = true, desc = "Open Edge view" })
 vim.b.undo_ftplugin = vim.b.undo_ftplugin .. " | setlocal foldexpr< foldmethod< | silent! nunmap <buffer> gf"
 
+if not vim.b.ts_highlight and pcall(vim.treesitter.start, 0, "edge") then
+  -- HTML indentation and tag pairing still use the Vim syntax stack.
+  vim.bo.syntax = "edge"
+  vim.b.undo_ftplugin = vim.b.undo_ftplugin .. " | execute 'lua vim.treesitter.stop()'"
+end
+
 local function insert(key, action)
   if vim.fn.maparg(key, "i") ~= "" then
     return

@@ -27,3 +27,7 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.b.undo_ftplugin = (vim.b.undo_ftplugin or "") .. " | silent! nunmap <buffer> gf"
   end,
 })
+
+vim.api.nvim_create_user_command("EdgeInstall", function()
+  require("edgejs.install")()
+end, { desc = "Install the Edge Tree-sitter parser" })

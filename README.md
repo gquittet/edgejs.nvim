@@ -64,6 +64,26 @@ See [the documentation](doc/edgejs.txt) or run `:help edgejs` for configuration,
 
 Optional LazyVim examples include [a purple Edge icon for lualine](examples/mini-icons.lua), [Emmet support](examples/emmet.lua) and [filtering duplicate `@debugger` suggestions in blink.cmp](examples/blink-edge.lua).
 
+## Optional Tree-sitter highlighting
+
+The plugin starts Tree-sitter automatically when the `edge` parser is on Neovim’s runtime path. Without it, Vim syntax highlighting continues to work.
+
+**`:EdgeInstall` requires `curl` on your `PATH`** to download the pinned parser from [tree-sitter-edge releases](https://github.com/gquittet/tree-sitter-edge/releases) for Linux, macOS or Windows on x64 or ARM64.
+
+Run `:EdgeInstall` after loading the plugin, then restart Neovim and check `:InspectTree` in a template.
+
+With lazy.nvim, add the build hook to install the parser on plugin installation and updates:
+
+```lua
+{
+  "gquittet/edgejs.nvim",
+  ft = { "edge", "javascript", "typescript" },
+  build = ":EdgeInstall",
+}
+```
+
+For embedded highlighting, install the HTML and JavaScript parsers and their highlight queries. See `:help edgejs-treesitter`.
+
 ## Optional diagnostics
 
 To check templates, the plugin starts a small Node.js process per project. It uses the official EdgeJS parser and compiler from the project’s `edge.js` package. Loading this package executes code from `node_modules`, so **diagnostics are off by default**.
@@ -87,6 +107,8 @@ Found a bug? Missing a feature? [Open an issue](https://github.com/gquittet/edge
 ```sh
 nvim --clean -n --headless -l tests/run.lua
 ```
+
+To test Tree-sitter with parsers installed in the default Neovim data directory, add `--cmd 'set runtimepath+=~/.local/share/nvim/site'` before `-l`.
 
 To include the compiler tests, set `EDGEJS_TEST_MODULE` to the absolute path of a trusted `node_modules/edge.js` directory. CI uses EdgeJS 6.5.1 and Node.js 22.
 

@@ -27,10 +27,14 @@ local function test()
   else
     report("- Diagnostics skipped (EDGEJS_TEST_MODULE not set)")
   end
+  run("install")
+  report("✓ EdgeInstall")
   run("filetype")
   report("✓ Filetype detection")
   run("syntax")
   report("✓ Syntax highlighting")
+  local treesitter = run("treesitter")
+  report(treesitter and "✓ Tree-sitter highlighting" or "- Tree-sitter skipped (Edge parser not installed)")
   run("editing")
   report("✓ Indentation and folding")
   run("native")
@@ -44,7 +48,7 @@ local function test()
   report("✓ View navigation")
   run("lsp")
   report("✓ LSP integration")
-  return lazyTested and vim.env.EDGEJS_TEST_MODULE ~= nil
+  return treesitter and lazyTested and vim.env.EDGEJS_TEST_MODULE ~= nil
 end
 
 local ok, result = xpcall(test, debug.traceback)

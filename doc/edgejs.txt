@@ -57,6 +57,33 @@ to see the highlight groups at the cursor. Examples:
       @include('partials/profile')
     @end
 <
+Tree-sitter                                                *edgejs-treesitter*
+
+                                                               *:EdgeInstall*
+:EdgeInstall    Download the native parser for Linux, macOS or Windows
+                (x64 or ARM64) using curl. The plugin pins a release of
+                gquittet/tree-sitter-edge on GitHub. A separate Neovim
+                process checks that the parser loads before replacing
+                stdpath('data')/site/parser/edge.so. Restart Neovim after
+                installation. On Windows, close sessions using the old
+                parser before updating it.
+
+With lazy.nvim, add build = ":EdgeInstall" to the plugin spec to install
+the parser on plugin installation and updates. To run the command manually
+with filetype-based loading, open an Edge file first.
+
+If the tree-sitter-edge parser is available as parser/edge.* on
+|'runtimepath'|, the plugin starts Tree-sitter for Edge buffers. Use
+|:InspectTree| to check the parse tree and |:Inspect| to see captures.
+
+HTML fragments share one syntax tree, including tags split by expressions.
+Directive arguments and the contents of {{ }} and {{{ }}} use JavaScript.
+Comments and escaped expressions or directives skip JavaScript injection.
+Each embedded language needs its own parser and highlight queries.
+
+Vim syntax remains active for HTML indentation and tag pairing. Without
+the Edge parser, Vim syntax provides all highlighting.
+
 Use |gcc| to toggle an Edge comment, |za| to toggle a fold and gg=G to
 reindent the buffer. Indentation combines HTML rules with Edge conditions,
 loops, components, slots and stacks. Inline tags beginning with @! do not
