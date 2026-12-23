@@ -4,10 +4,22 @@ end
 
 vim.cmd("runtime! ftplugin/html.vim")
 vim.bo.commentstring = "{{-- %s --}}"
-vim.opt_local.foldexpr = "v:lua.require'edgejs.blocks'.fold()"
+local foldexpr = "v:lua.require'edgejs.blocks'.fold()"
+vim.opt_local.foldexpr = foldexpr
 vim.opt_local.foldmethod = "expr"
 vim.keymap.set("n", "gf", require("edgejs").jump, { buffer = true, desc = "Open Edge view" })
 vim.b.undo_ftplugin = vim.b.undo_ftplugin .. " | setlocal foldexpr< foldmethod< | silent! nunmap <buffer> gf"
+
+-- Neovim can keep the parent fold level for lines added in insert mode.
+local refresh = vim.api.nvim_create_autocmd("InsertLeave", {
+  buffer = 0,
+  callback = function()
+    if vim.wo.foldmethod == "expr" and vim.wo.foldexpr == foldexpr then
+      vim.opt_local.foldexpr = foldexpr
+    end
+  end,
+})
+vim.b.undo_ftplugin = vim.b.undo_ftplugin .. " | call nvim_del_autocmd(" .. refresh .. ")"
 
 if not vim.b.ts_highlight and pcall(vim.treesitter.start, 0, "edge") then
   -- HTML indentation and tag pairing still use the Vim syntax stack.

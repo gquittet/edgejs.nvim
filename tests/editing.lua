@@ -90,6 +90,24 @@ end
 eq(3, vim.fn.foldlevel(8), "nested session blocks")
 eq(0, vim.fn.foldlevel(12), "named closes end folds")
 
+for _, block in ipairs({
+  { "@if()", "", "@elseif()", "", "@else", "", "@end" },
+  { "@each(item in array)", "", "@end" },
+}) do
+  replace({ "<body>", "  @inertia()", "  ", "  <div>", "    text", "  </div>", "</body>" })
+  vim.wo.foldlevel = 99
+  vim.cmd("normal! 4Gzc")
+  eq(4, vim.fn.foldclosed(4), "close sibling div before insertion")
+  vim.api.nvim_win_set_cursor(0, { 3, 1 })
+  vim.fn.feedkeys(vim.keycode("A" .. table.concat(block, "<CR>") .. "<Esc>"), "xt")
+  vim.api.nvim_win_set_cursor(0, { 3, 2 })
+  vim.cmd("normal! zc")
+  eq(3, vim.fn.foldclosed(4), "close newly typed empty " .. block[1])
+  eq(2 + #block, vim.fn.foldclosedend(4), "include @end and leave body open")
+  eq(3 + #block, vim.fn.foldclosed(3 + #block), "keep sibling div closed")
+  vim.cmd("normal! zo")
+end
+
 local function typeLine(text)
   replace({ "" })
   vim.api.nvim_win_set_cursor(0, { 1, 0 })
