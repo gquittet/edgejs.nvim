@@ -70,6 +70,8 @@ The plugin starts Tree-sitter automatically when the `edge` parser is on Neovimâ
 
 **`:EdgeInstall` requires `curl` on your `PATH`** to download the pinned parser from [tree-sitter-edge releases](https://github.com/gquittet/tree-sitter-edge/releases) for Linux, macOS or Windows on x64 or ARM64.
 
+Before loading the binary, the plugin checks its SHA-256 against the digest pinned for your platform. This requires `sha256sum` on Linux, `shasum` on macOS or PowerShell with `Get-FileHash` on Windows. If verification fails, the existing parser stays in place.
+
 Run `:EdgeInstall` after loading the plugin, then restart Neovim and check `:InspectTree` in a template.
 
 With lazy.nvim, add the build hook to install the parser on plugin installation and updates:
@@ -115,10 +117,21 @@ This is the first version of the plugin. I built it for my own needs, so there's
 
 Found a bug? Missing a feature? [Open an issue](https://github.com/gquittet/edgejs.nvim/issues/new) or just send me a [pull request](https://github.com/gquittet/edgejs.nvim/pulls).
 
+### Updating the parser
+
+After publishing an immutable release of `gquittet/tree-sitter-edge`, run the following command with the new tag (requires `sh`, `curl` and `jq`).
+
+```sh
+./scripts/update-parser.sh v0.2.2
+```
+
+Review the version and six SHA-256 digests in `lua/edgejs/parser.lua`. The script rejects mutable releases, including the original `v0.2.1`.
+
 ## Tests
 
 ```sh
 nvim --clean -n --headless -l tests/run.lua
+sh tests/update-parser.sh
 ```
 
 To test Tree-sitter with parsers installed in the default Neovim data directory, add `--cmd 'set runtimepath+=~/.local/share/nvim/site'` before `-l`.

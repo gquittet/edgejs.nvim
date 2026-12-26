@@ -1,6 +1,17 @@
-local version = "v0.2.1"
+local parser = require("edgejs.parser")
 local releases = "https://github.com/gquittet/tree-sitter-edge/releases/download/"
 local platforms = { Linux = "linux", Darwin = "macos", Windows_NT = "windows" }
+local hash_commands = {
+  linux = { "sha256sum", "edge.so" },
+  macos = { "shasum", "-a", "256", "edge.so" },
+  windows = {
+    "powershell.exe",
+    "-NoProfile",
+    "-NonInteractive",
+    "-Command",
+    "(Get-FileHash -LiteralPath edge.so -Algorithm SHA256 -ErrorAction Stop).Hash",
+  },
+}
 
 return function()
   local system = vim.uv.os_uname()
@@ -17,7 +28,8 @@ return function()
   end
 
   local asset = ("edge-%s-%s.so"):format(platform, arch)
-  local url = releases .. version .. "/" .. asset
+  local expected = assert(parser.checksums[asset], "EdgeInstall: missing SHA-256 for " .. asset)
+  local url = releases .. parser.version .. "/" .. asset
   local dir = vim.fs.joinpath(vim.fn.stdpath("data"), "site", "parser")
   vim.fn.mkdir(dir, "p")
   local path = vim.fs.joinpath(dir, "edge.so")
@@ -46,6 +58,14 @@ return function()
       error(url .. ": " .. vim.trim(download.stderr))
     end
 
+    local hash = vim.system(hash_commands[platform], { cwd = temp }):wait()
+    if hash.code ~= 0 then
+      error("cannot compute SHA-256 for " .. asset .. ": " .. vim.trim(hash.stderr))
+    end
+    if hash.stdout:lower():match("^%S+") ~= expected then
+      error("SHA-256 mismatch for " .. asset)
+    end
+
     -- Check the ABI in a fresh process, even if this session already loaded Edge.
     local check = vim
       .system({ vim.v.progpath, "--clean", "-n", "--headless", "-l", "-", file }, {
@@ -61,5 +81,5 @@ return function()
   if not ok then
     error("EdgeInstall: " .. err)
   end
-  print("Installed " .. asset .. " " .. version .. ". Restart Neovim to use it.")
+  print("Installed " .. asset .. " " .. parser.version .. ". Restart Neovim to use it.")
 end

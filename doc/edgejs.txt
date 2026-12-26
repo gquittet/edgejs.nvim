@@ -62,7 +62,11 @@ Tree-sitter                                                *edgejs-treesitter*
                                                                *:EdgeInstall*
 :EdgeInstall    Download the native parser for Linux, macOS or Windows
                 (x64 or ARM64) using curl. The plugin pins a release of
-                gquittet/tree-sitter-edge on GitHub. A separate Neovim
+                gquittet/tree-sitter-edge on GitHub. Before loading the
+                binary, it verifies the pinned SHA-256 using sha256sum on
+                Linux, shasum on macOS or PowerShell Get-FileHash on
+                Windows. If verification fails, the installed parser
+                remains unchanged. A separate Neovim
                 process checks that the parser loads before replacing
                 stdpath('data')/site/parser/edge.so. Restart Neovim after
                 installation. On Windows, close sessions using the old
